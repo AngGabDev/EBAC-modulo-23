@@ -16,14 +16,11 @@ describe('Exercício de intercept compras na EBACStore', () => {
         homePage.openMenu('Browse')
         cy.addCarrinho(5)
         cy.intercept('GET','**/public/getCart?userId=67f55de836e994dfd8baa11a',{fixture: 'cart.json'}).as('getCart')
-        cy.get('[data-testid="selectAddressOrContinueToPayment"]').should('have.text', 'Continue to payment')
         cy.addItem(0)
         cy.intercept('PUT', '**/public/updateCart/67f55de836e994dfd8baa11a',{fixture: 'updateCartProduct.json'}).as('updateCart')
         cy.removeItem(0)
         cy.intercept('PUT', '**/public/updateCart/67f55de836e994dfd8baa11a',{fixture: 'updateCartProduct.json'}).as('updateCart')
-        
-        
-
+        cy.get('[data-testid="selectAddressOrContinueToPayment"]').should('have.text', 'Continue to payment')
         
     });
     
