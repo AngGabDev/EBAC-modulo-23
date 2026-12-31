@@ -1,0 +1,64 @@
+
+name: Cypress test
+ 
+on:
+  push:
+    branches: [action]
+  pull_request:
+  workflow_dispatch:
+ 
+permissions:
+  contents: read
+ 
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+ 
+      - name: Configurar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+ 
+      - name: Executar testes
+        uses: cypress-io/github-action@v7
+        with:
+          browser: chrome
+ 
+      - name: Preparar relatório
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p site/cypress
+          cp TestReport/Report.html site/index.html
+          # O reporter gera links para 127.0.0.1; troca por caminhos relativos
+          sed -i -E 's#http://127\.0\.0\.1:[0-9]+/##g' site/index.html
+          if [ -d cypress/snapshots/actual/cypress/e2e ]; then
+            cp -r cypress/snapshots/actual/cypress/e2e site/cypress/
+          fi
+ 
+      - name: Enviar relatório para o Pages
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+ 
+  deploy:
+    needs: test
+    # publica mesmo quando algum teste falha
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
